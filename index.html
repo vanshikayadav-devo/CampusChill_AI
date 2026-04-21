@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Thermal Audit Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 30px 0;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .input-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .results-section {
+            grid-column: 1 / -1;
+        }
+
+        .results-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background-color: #fee;
+            border-left: 4px solid #f44;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .success {
+            background-color: #efe;
+            border-left: 4px solid #4a4;
+            color: #3a3;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .details {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+
+        .details pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .sample-colleges {
+            background: #f0f4ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .sample-colleges h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .sample-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .sample-btn {
+            background: white;
+            color: #667eea;
+            border: 1px solid #667eea;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+
+        .sample-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌍 Campus Thermal Audit Tool</h1>
+            <p>Analyze sustainability and cooling costs for college campuses</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Input Section -->
+            <div class="card input-section">
+                <h2>Search College</h2>
+
+                <div class="sample-colleges">
+                    <h4>📍 Try these samples:</h4>
+                    <div class="sample-list">
+                        <button class="sample-btn" onclick="setCollege('IIT Delhi')">IIT Delhi</button>
+                        <button class="sample-btn" onclick="setCollege('MIT')">MIT</button>
+                        <button class="sample-btn" onclick="setCollege('Harvard University')">Harvard</button>
+                        <button class="sample-btn" onclick="setCollege('IIT Bombay')">IIT Bombay</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="collegeName">College Name *</label>
+                    <input
+                        type="text"
+                        id="collegeName"
+                        placeholder="e.g., IIT Delhi, MIT, Stanford University"
+                        onkeypress="if(event.key==='Enter') runAudit()"
+                    >
+                </div>
+
+                <div class="input-group">
+                    <label for="buildingArea">Building Area (m²)</label>
+                    <input
+                        type="number"
+                        id="buildingArea"
+                        value="5000"
+                        min="1000"
+                        max="100000"
+                    >
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="includeCooling" checked>
+                    <label for="includeCooling" style="margin: 0;">Include Cooling Cost Analysis</label>
+                </div>
+
+                <button onclick="runAudit()">🔍 Run Audit</button>
+
+                <div id="apiStatus" style="margin-top: 20px; padding: 10px; background: #f0f0f0; border-radius: 5px; display: none;">
+                    <strong>API Status:</strong> <span id="statusText"></span>
+                </div>
+            </div>
+
+            <!-- Quick Stats Section -->
+            <div class="card">
+                <h2>📊 Quick Stats</h2>
+                <div id="quickStats" style="color: #999; text-align: center; padding: 40px 0;">
+                    Run an audit to see results →
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="card results-section">
+                <h2>🏫 Audit Results</h2>
+                <div id="results" style="color: #999; text-align: center; padding: 40px 0;">
+                    Results will appear here after running an audit
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:5000';
+
+        async function setCollege(collegeName) {
+            document.getElementById('collegeName').value = collegeName;
+            runAudit();
+        }
+
+        async function runAudit() {
+            const collegeName = document.getElementById('collegeName').value.trim();
+            const buildingArea = parseFloat(document.getElementById('buildingArea').value) || 5000;
+            const includeCooling = document.getElementById('includeCooling').checked;
+
+            if (!collegeName) {
+                showError('Please enter a college name');
+                return;
+            }
+
+            // Show loading state
+            const resultsDiv = document.getElementById('results');
+            const quickStatsDiv = document.getElementById('quickStats');
+
+            resultsDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Fetching satellite data and analyzing...</p></div>';
+            quickStatsDiv.innerHTML = '<div class="loading"><p>Processing...</p></div>';
+
+            updateApiStatus('Loading...', '#ff9800');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/audit`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        college_name: collegeName,
+                        include_cooling_cost: includeCooling,
+                        building_area_sqm: buildingArea
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `HTTP Error ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    displayResults(data);
+                    updateApiStatus('Success ✓', '#4caf50');
+                } else {
+                    showError(data.message || 'Audit failed');
+                    updateApiStatus('Error', '#f44336');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showError(`Failed to run audit: ${error.message}`);
+                updateApiStatus('Error: ' + error.message, '#f44336');
+            }
+        }
+
+        function updateApiStatus(text, color) {
+            const statusDiv = document.getElementById('apiStatus');
+            statusDiv.style.display = 'block';
+            statusDiv.style.backgroundColor = color + '20';
+            document.getElementById('statusText').textContent = text;
+            document.getElementById('statusText').style.color = color;
+        }
+
+        function displayResults(data) {
+            const audit = data.thermal_audit;
+            const cooling = data.cooling_cost_analysis;
+
+            // Display quick stats
+            const quickStatsDiv = document.getElementById('quickStats');
+            const heatScore = audit.Temperature_Change?.Heat_Score || 0;
+            const treeLoss = audit.Vegetation_Change?.Tree_Loss_Percentage || 0;
+            const energyLoss = audit.Energy_Impact?.Energy_Loss_Estimate_Percent || 0;
+
+            quickStatsDiv.innerHTML = `
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Heat Score</div>
+                        <div class="metric-value">${heatScore.toFixed(1)}/100</div>
+                        <div class="metric-label">${getHeatStatus(heatScore)}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Tree Loss</div>
+                        <div class="metric-value">${treeLoss.toFixed(1)}%</div>
+                        <div class="metric-label">${getTreeStatus(treeLoss)}</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Energy Loss</div>
+                        <div class="metric-value">${energyLoss.toFixed(1)}%</div>
+                        <div class="metric-label">Annual Increase</div>
+                    </div>
+                    ${cooling ? `
+                    <div class="metric-card" style="background: linear-gradient(135deg, #ffe0b2 0%, #ffb74d 100%);">
+                        <div class="metric-label">Extra Annual Cost</div>
+                        <div class="metric-value">₹${(cooling.Annual_Cost_Impact?.extra_electricity_cost_inr_year || 0).toLocaleString('en-IN')}</div>
+                        <div class="metric-label">Cooling Cost</div>
+                    </div>
+                    ` : ''}
+                </div>
+            `;
+
+            // Display detailed results
+            const resultsDiv = document.getElementById('results');
+            let html = `
+                <div class="success">
+                    ✅ Audit completed for <strong>${data.college_name}</strong>
+                </div>
+
+                <h3 style="color: #333; margin-top: 20px; margin-bottom: 15px;">📍 Location</h3>
+                <div class="details">
+                    <strong>Latitude:</strong> ${data.coordinates.latitude.toFixed(4)}<br>
+                    <strong>Longitude:</strong> ${data.coordinates.longitude.toFixed(4)}
+                </div>
+
+                <h3 style="color: #333; margin-top: 20px; margin-bottom: 15px;">🌡️ Temperature Analysis</h3>
+                <div class="details">
+                    <strong>2026 Average LST:</strong> ${audit['2026_Data']?.Average_LST_Celsius?.toFixed(1) || 'N/A'}°C<br>
+                    <strong>2021 Average LST:</strong> ${audit['2021_Data']?.Average_LST_Celsius?.toFixed(1) || 'N/A'}°C<br>
+                    <strong>Temperature Change:</strong> ${audit.Temperature_Change?.LST_Difference_Celsius?.toFixed(2) || 'N/A'}°C<br>
+                    <strong>Heat Score:</strong> ${heatScore.toFixed(1)}/100
+                </div>
+
+                <h3 style="color: #333; margin-top: 20px; margin-bottom: 15px;">🌿 Vegetation Analysis</h3>
+                <div class="details">
+                    <strong>2026 NDVI:</strong> ${audit['2026_Data']?.Average_NDVI?.toFixed(3) || 'N/A'}<br>
+                    <strong>2021 NDVI:</strong> ${audit['2021_Data']?.Average_NDVI?.toFixed(3) || 'N/A'}<br>
+                    <strong>Tree Loss:</strong> ${treeLoss.toFixed(2)}%<br>
+                    <strong>NDVI Change:</strong> ${audit.Vegetation_Change?.NDVI_Difference?.toFixed(3) || 'N/A'}
+                </div>
+
+                <h3 style="color: #333; margin-top: 20px; margin-bottom: 15px;">⚡ Energy Impact</h3>
+                <div class="details">
+                    <strong>Energy Loss Estimate:</strong> ${energyLoss.toFixed(2)}%<br>
+                    <strong>Estimated HVAC Increase:</strong> ${audit.Energy_Impact?.Estimated_HVAC_Increase_kWh_Annual?.toLocaleString('en-IN') || 'N/A'} kWh/year
+                </div>
+            `;
+
+            if (cooling) {
+                const annualCost = cooling.Annual_Cost_Impact?.extra_electricity_cost_inr_year || 0;
+                const monthlyCost = cooling.Annual_Cost_Impact?.extra_electricity_cost_inr_month || 0;
+                const cost5year = cooling.Multi_Year_Impact?.cumulative_cost_5years_inr || 0;
+                const trees = cooling.Green_Infrastructure_Solution?.trees_needed_to_offset || 0;
+
+                html += `
+                    <h3 style="color: #333; margin-top: 20px; margin-bottom: 15px;">💰 Cooling Cost Analysis</h3>
+                    <div class="details">
+                        <strong>Annual Extra Cost:</strong> ₹${annualCost.toLocaleString('en-IN')}<br>
+                        <strong>Monthly Extra Cost:</strong> ₹${monthlyCost.toLocaleString('en-IN')}<br>
+                        <strong>5-Year Cumulative Cost:</strong> ₹${cost5year.toLocaleString('en-IN')}<br>
+                        <strong>Trees Needed to Offset:</strong> ${trees} trees
+                    </div>
+                `;
+            }
+
+            if (audit.Recommendations && audit.Recommendations.length > 0) {
+                html += `
+                    <h3 style="color: #333; margin-top: 20px; margin-bottom: 15px;">💡 Recommendations</h3>
+                    <div class="details">
+                        ${audit.Recommendations.map(r => `<div style="margin-bottom: 10px;">• ${r}</div>`).join('')}
+                    </div>
+                `;
+            }
+
+            resultsDiv.innerHTML = html;
+        }
+
+        function getHeatStatus(score) {
+            if (score > 70) return '🔴 Critical';
+            if (score > 50) return '🟠 Moderate';
+            if (score > 25) return '🟡 Minor';
+            return '🟢 Good';
+        }
+
+        function getTreeStatus(loss) {
+            if (loss > 30) return '🔴 Critical';
+            if (loss > 15) return '🟠 Significant';
+            if (loss > 5) return '🟡 Moderate';
+            return '🟢 Healthy';
+        }
+
+        function showError(message) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `<div class="error">❌ ${message}</div>`;
+        }
+
+        // Check API connectivity on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                if (response.ok) {
+                    updateApiStatus('API Connected ✓', '#4caf50');
+                }
+            } catch {
+                updateApiStatus('Cannot connect to API', '#f44336');
+            }
+        });
+    </script>
+</body>
+</html>

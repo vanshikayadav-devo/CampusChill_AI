@@ -1,0 +1,405 @@
+# 🌍 Campus Thermal Audit Tool - Complete Guide
+
+## Overview
+A full-stack application for analyzing thermal characteristics and cooling costs of college campuses using Landsat 9 satellite data.
+
+### Features
+- 📡 **Satellite Analysis**: Landsat 9 Collection 2 Level 2 data
+- 🌡️ **Thermal Metrics**: NDVI (vegetation) and LST (land surface temperature)
+- 📊 **Comparisons**: 2026 vs 2021 data to track changes
+- 💰 **Cost Analysis**: Estimate extra cooling costs in Indian Rupees
+- 🌳 **Green Infrastructure ROI**: Calculate tree planting benefits
+- 🔗 **REST API**: Flask backend with comprehensive endpoints
+- 🎨 **Interactive Frontend**: Beautiful web UI for easy access
+
+---
+
+## File Structure
+
+```
+Ecothon/
+├── campus_thermal_audit.py      # Core satellite analysis module
+├── app.py                        # Flask REST API
+├── index.html                    # Frontend web interface
+├── venv/                         # Virtual environment
+└── README.md                     # This file
+```
+
+---
+
+## Installation & Setup
+
+### 1. Install Dependencies
+```bash
+cd "Ecothon"
+python -m pip install flask flask-cors geopy earthengine-api geemap
+```
+
+### 2. Earth Engine Authentication (First Time Only)
+```bash
+python -c "import ee; ee.Authenticate(); ee.Initialize()"
+```
+- Opens a browser for Google authentication
+- Select your Google account
+- Copy the verification code and paste into terminal
+- Press Enter to confirm
+
+---
+
+## Running the Application
+
+### Start the Flask API Server
+```bash
+python app.py
+```
+
+Expected output:
+```
+================================================================================
+🌍 Campus Thermal Audit API
+================================================================================
+📡 Starting Flask API server...
+🌐 API Documentation: http://localhost:5000/api/docs
+📋 Sample Colleges: http://localhost:5000/colleges
+✅ Health Check: http://localhost:5000/health
+
+💡 Example audit (POST):
+   curl -X POST http://localhost:5000/audit \
+   -H "Content-Type: application/json" \
+   -d '{"college_name": "IIT Delhi"}'
+
+💡 Example audit (GET):
+   http://localhost:5000/audit?college_name=MIT
+================================================================================
+```
+
+### Open the Frontend
+Open `index.html` in your browser:
+- Double-click `index.html`, or
+- Run a local server: `python -m http.server 8000`
+- Visit: `http://localhost:8000`
+
+---
+
+## API Endpoints
+
+### 1. `/audit` - Run Campus Thermal Audit
+**Method**: POST or GET
+
+**Parameters**:
+```json
+{
+  "college_name": "IIT Delhi",                    // Required
+  "include_cooling_cost": true,                   // Optional (default: true)
+  "delta_t": 3.5,                                 // Optional (auto-calculated)
+  "building_area_sqm": 5000                       // Optional (default: 5000)
+}
+```
+
+**Example - POST**:
+```bash
+curl -X POST http://localhost:5000/audit \
+  -H "Content-Type: application/json" \
+  -d '{
+    "college_name": "IIT Delhi",
+    "include_cooling_cost": true,
+    "building_area_sqm": 8000
+  }'
+```
+
+**Example - GET**:
+```
+http://localhost:5000/audit?college_name=MIT&include_cooling_cost=true
+```
+
+**Response**:
+```json
+{
+  "status": "success",
+  "college_name": "IIT Delhi",
+  "coordinates": {
+    "latitude": 28.5921,
+    "longitude": 77.1900
+  },
+  "thermal_audit": {
+    "2026_Data": {
+      "Average_NDVI": 0.456,
+      "Average_LST_Kelvin": 308.25,
+      "Average_LST_Celsius": 35.1
+    },
+    "2021_Data": {
+      "Average_NDVI": 0.512,
+      "Average_LST_Kelvin": 305.75,
+      "Average_LST_Celsius": 32.6
+    },
+    "Vegetation_Change": {
+      "Tree_Loss_Percentage": 8.2
+    },
+    "Temperature_Change": {
+      "Heat_Score": 35.5
+    },
+    "Energy_Impact": {
+      "Energy_Loss_Estimate_Percent": 12.8
+    }
+  },
+  "cooling_cost_analysis": {
+    "Annual_Cost_Impact": {
+      "extra_electricity_cost_inr_year": 10500,
+      "extra_electricity_cost_inr_month": 875
+    },
+    "Multi_Year_Impact": {
+      "cumulative_cost_5years_inr": 52500
+    },
+    "Green_Infrastructure_Solution": {
+      "trees_needed_to_offset": 14
+    }
+  }
+}
+```
+
+### 2. `/colleges` - List Sample Colleges
+**Method**: GET
+
+Returns sample colleges you can audit:
+```
+http://localhost:5000/colleges
+```
+
+### 3. `/health` - API Health Check
+**Method**: GET
+
+Check if API is running:
+```
+http://localhost:5000/health
+```
+
+### 4. `/api/docs` - Full API Documentation
+**Method**: GET
+
+View complete API documentation:
+```
+http://localhost:5000/api/docs
+```
+
+---
+
+## Python Module Usage
+
+### Direct Import
+```python
+from campus_thermal_audit import get_campus_audit, calculate_cooling_cost
+
+# Run thermal audit
+coords = [28.5921, 77.1900]  # IIT Delhi
+audit = get_campus_audit(coords)
+
+print(f"Heat Score: {audit['Heat_Score']}")
+print(f"Tree Loss: {audit['Tree_Loss_Percentage']}%")
+
+# Calculate cooling costs
+cost = calculate_cooling_cost(
+    delta_t=2.5,
+    building_stories=8,
+    building_area_sqm=6000,
+    electricity_rate_inr_per_kwh=7.5
+)
+
+print(f"Annual Cost: ₹{cost['Annual_Cost_Impact']['extra_electricity_cost_inr_year']:,.0f}")
+```
+
+---
+
+## Understanding the Results
+
+### Heat Score (0-100)
+- **0-25**: Good - Minimal thermal stress
+- **25-50**: Moderate - Minor heat increase detected
+- **50-70**: High - Significant thermal stress
+- **70+**: Critical - Severe heat stress, urgent action needed
+
+### Tree Loss Percentage (%)
+- **0-5%**: Healthy - Normal vegetation dynamics
+- **5-15%**: Moderate - Some loss, increase planting
+- **15-30%**: Significant - Accelerate reforestation
+- **30%+**: Critical - Urgent reforestation campaign
+
+### Energy Loss Estimate (%)
+Annual percentage increase in HVAC cooling energy demand due to:
+- Temperature increase (ΔT)
+- Tree loss reducing natural shading
+
+### Cooling Cost Analysis
+- **Annual Extra Cost**: Additional electricity cost in ₹
+- **Trees Needed**: Number of trees to offset thermal impact
+- **5-Year ROI**: Planting trees vs. paying cooling costs
+
+---
+
+## Sample College Coordinates
+
+| College | Latitude | Longitude | Country |
+|---------|----------|-----------|---------|
+| IIT Delhi | 28.5921 | 77.1900 | India |
+| MIT | 42.3601 | -71.0589 | USA |
+| Harvard University | 42.3747 | -71.1175 | USA |
+| IIT Bombay | 19.1275 | 73.1941 | India |
+| Delhi University | 28.7497 | 77.1756 | India |
+| Stanford | 37.4275 | -122.1697 | USA |
+
+---
+
+## Cooling Load Formula
+
+```
+Extra Energy (kWh/year) = 
+    Building Area (m²) × Base Load (50 kWh/m²/year) × 
+    Cooling Coefficient (0.04) × Temperature Difference (°C)
+
+Extra Cost (₹) = Extra Energy (kWh) × Rate (₹/kWh)
+```
+
+**Parameters**:
+- **Cooling Coefficient**: 0.04 (4% energy increase per °C)
+- **Base Load**: 50 kWh/m²/year (typical for Indian colleges)
+- **Electricity Rate**: 7.5 ₹/kWh (typical for Indian colleges)
+
+---
+
+## Troubleshooting
+
+### Issue: "Module not found" Error
+**Solution**: Install dependencies
+```bash
+python -m pip install flask flask-cors geopy earthengine-api geemap
+```
+
+### Issue: "Earth Engine not authenticated"
+**Solution**: Run authentication
+```bash
+python -c "import ee; ee.Authenticate(); ee.Initialize()"
+```
+
+### Issue: "Could not find coordinates for college"
+**Solutions**:
+- Try the full college name
+- Use city/state name
+- Example: "Indian Institute of Technology Delhi" instead of "IIT Delhi"
+
+### Issue: "No Landsat data available"
+**Cause**: Satellite data may not be available for remote locations or due to cloud cover
+**Solution**: Try a different time period or location
+
+### Issue: CORS Error in Browser
+**Solution**: Make sure Flask API is running on `http://localhost:5000`
+
+---
+
+## API Response Codes
+
+| Code | Meaning |
+|------|---------|
+| 200 | Success - Audit completed |
+| 400 | Bad Request - Invalid parameters |
+| 404 | Not Found - College not found or no data |
+| 500 | Server Error - Satellite analysis failed |
+| 503 | Service Unavailable - Geocoding service down |
+
+---
+
+## Performance Tips
+
+1. **First Run**: Earth Engine downloads data from USGS servers (2-5 minutes)
+2. **Subsequent Runs**: Faster due to local caching
+3. **Multiple Audits**: Run them sequentially to avoid API rate limits
+4. **Large Buildings**: Accuracy improves with larger building areas (1000+ m²)
+
+---
+
+## Customization
+
+### Change Electricity Rate
+Edit `app.py`:
+```python
+electricity_rate_inr_per_kwh=7.5  # Change to your local rate
+```
+
+### Change Base Cooling Load
+Edit `campus_thermal_audit.py`:
+```python
+base_cooling_load_kwh_per_sqm=50.0  # Adjust based on climate
+```
+
+### Adjust Cooling Coefficient
+Edit function calls:
+```python
+cooling_coefficient=0.04  # Sensitivity to temperature
+```
+
+---
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────┐
+│         Frontend (index.html)               │
+│  Beautiful Web UI for college selection     │
+└──────────────┬──────────────────────────────┘
+               │ HTTP REST (JSON)
+               ▼
+┌─────────────────────────────────────────────┐
+│         Flask API (app.py)                  │
+│  ├─ /audit - Run thermal audit             │
+│  ├─ /colleges - Sample data                │
+│  └─ /health - API status                   │
+└──────────────┬──────────────────────────────┘
+               │ Python Function Calls
+               ▼
+┌─────────────────────────────────────────────┐
+│  Thermal Audit Module                      │
+│  (campus_thermal_audit.py)                 │
+│  ├─ get_campus_audit()                     │
+│  ├─ calculate_ndvi()                       │
+│  ├─ calculate_lst()                        │
+│  └─ calculate_cooling_cost()               │
+└──────────────┬──────────────────────────────┘
+               │ Earth Engine API
+               ▼
+┌─────────────────────────────────────────────┐
+│   Google Earth Engine                       │
+│   Landsat 9 Collection 2 Level 2 Data       │
+└─────────────────────────────────────────────┘
+```
+
+---
+
+## Future Enhancements
+
+- [ ] Database integration to save audit history
+- [ ] Time-series analysis across multiple years
+- [ ] Building-level (not just campus-wide) analysis
+- [ ] Comparison with national/regional averages
+- [ ] Automated reports and PDF export
+- [ ] Multi-language support
+- [ ] Mobile app integration
+
+---
+
+## License & Attribution
+
+- **Landsat Data**: Public domain (USGS)
+- **Google Earth Engine**: API free tier
+- **Geopy**: Open source geocoding
+
+---
+
+## Support
+
+For issues or questions:
+1. Check the Troubleshooting section
+2. Review API response codes
+3. Check browser console for JavaScript errors
+4. Review Flask server logs
+
+---
+
+**Happy Auditing! 🌍🏫💚**
